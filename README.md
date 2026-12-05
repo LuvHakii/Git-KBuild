@@ -6,7 +6,7 @@ An automated kernel builder using GitHub Actions.
 *   **munch***
 
 ## 🛠️ Features & Specifications
-*   **Supported Compilers:** Clang (`r547379`, `r574158`, `r614150`) and Neutron-Clang `24.0.0`.
+*   **Supported Compilers:** Clang (`r574158`, `r614150`, `r639965`) and Neutron-Clang `24.0.0`.
 *   **GPU Frequencies:** Defaults to an undervolted GPU frequency, utilizing a patch to revert to stock GPU frequency (subject to change).
 *   **OPLUS Features:** Optional support for OPLUS ports to function properly. This can be easily toggled during the workflow setup (requires specific changes in the target kernel repository).
 

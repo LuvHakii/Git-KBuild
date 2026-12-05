@@ -29,9 +29,9 @@ on:
         type: choice
         options:
           - neutron
-          - r547379
           - r574158
           - r614150
+          - r639965
         default: neutron
       VARIANT:
         description: '-W is only for rename'
@@ -48,7 +48,7 @@ on:
         options:
           - full_lto
           - thin_lto
-        default: full_lto
+        default: thin_lto
       ENABLE_NTSYNC:
         description: '[Extra] Enable NT synchronization (NTSYNC)'
         required: false
@@ -66,6 +66,11 @@ on:
         default: false
       ENABLE_BYPASS_CHARGING:
         description: '[Extra] Enable bypass charging'
+        required: false
+        type: boolean
+        default: false
+      ENABLE_SELINUX_SPOOF:
+        description: '[Extra] Spoof SELinux enforcing status'
         required: false
         type: boolean
         default: false
@@ -140,11 +145,15 @@ jobs:
           cd kernel_tree
           patch -p1 -f < "0001-stock-gpu-freq.patch"
 
-      - name: Disable MLGO flags for Neutron Clang
-        if: ${{ github.event.inputs.COMPILER == 'neutron' }}
+      - name: Strip incompatible MLGO flags for older compilers
+        if: ${{ github.event.inputs.COMPILER != 'r614150' && github.event.inputs.COMPILER != 'r639965' }}
         run: |
           cd kernel_tree
-          sed -i -e '/regalloc-enable-advisor/s/^/#/' -e '/enable-ml-inliner/s/^/#/' Makefile
+          if [[ "${{ github.event.inputs.COMPILER }}" == "neutron" ]]; then
+            sed -i -e '/regalloc-enable-advisor/s/^/#/' -e '/enable-ml-inliner/s/^/#/' -e '/ml-inliner-model-selector/s/^/#/' Makefile
+          else
+            sed -i -e '/ml-inliner-model-selector/s/^/#/' Makefile
+          fi
 
       - name: Change LTO Type
         if: ${{ github.event.inputs.LTO_CHOICE == 'thin_lto' }}
@@ -185,6 +194,11 @@ jobs:
           toggle_config "CONFIG_NOMOUNT" "${{ github.event.inputs.ENABLE_NOMOUNT }}"
           toggle_config "CONFIG_RW_SWAPPINESS" "${{ github.event.inputs.ENABLE_RW_SWAPPINESS }}"
           toggle_config "CONFIG_BYPASS_CHARGING" "${{ github.event.inputs.ENABLE_BYPASS_CHARGING }}"
+          if [[ "${{ github.event.inputs.VARIANT }}" == "oplus-variant" ]]; then
+            echo "  [=] CONFIG_SELINUX_SPOOF enabled via OPLUS_PORT default"
+          else
+            toggle_config "CONFIG_SELINUX_SPOOF" "${{ github.event.inputs.ENABLE_SELINUX_SPOOF }}"
+          fi
           echo "================================="
 
       - name: Apply Modifications (if modified build)
